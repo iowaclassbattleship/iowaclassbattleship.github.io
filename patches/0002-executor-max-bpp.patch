@@ -1,0 +1,55 @@
+diff --git a/src/main.cpp b/src/main.cpp
+index 7ac6da7c..456433de 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -94,6 +94,7 @@ namespace pox = program_options_extended;
+ 
+ static bool use_native_code_p = true;
+ static bool breakOnProcessStart = false;
++int ROMlib_max_bpp = 32; /* maximum color depth advertised to apps */
+ static bool logtraps = false;
+ static std::string logTrapFilter;
+ static int unresponsive_timeout_ticks = 60;
+@@ -278,6 +279,7 @@ static std::vector<std::string> parseCommandLine(int& argc, char **argv)
+             "Executor will require extra memory above and beyond this amount "
+             "for other uses."
+         )*/
++        ("max-bpp", po::value<int>(&ROMlib_max_bpp), "maximum color depth (bits per pixel) advertised to applications")
+         ("applzone", pox::value<MemorySize>(&ROMlib_applzone_size), 
+             "specify the memory to allocate for the application being run, "
+             "e.g. \"executor -applzone 4M\" would make four megabytes "
+diff --git a/src/quickdraw/qGDevice.cpp b/src/quickdraw/qGDevice.cpp
+index 202bd52c..7a211d77 100644
+--- a/src/quickdraw/qGDevice.cpp
++++ b/src/quickdraw/qGDevice.cpp
+@@ -25,6 +25,10 @@
+ 
+ using namespace Executor;
+ 
++
++extern int ROMlib_max_bpp;
++
++
+ static int initialBpp;
+ 
+ /*
+@@ -386,6 +390,9 @@ void Executor::C_ScreenRes(GUEST<INTEGER> *h_res, GUEST<INTEGER> *v_res)
+ INTEGER Executor::C_HasDepth(GDHandle gdh, INTEGER bpp, INTEGER which_flags,
+                              INTEGER flags)
+ {
++    if(bpp > ROMlib_max_bpp)
++        return false;
++
+     flags &= ~1;
+     which_flags &= ~1;
+ 
+@@ -498,6 +505,9 @@ void Executor::gd_vdriver_mode_changed()
+ OSErr Executor::C_SetDepth(GDHandle gdh, INTEGER bpp, INTEGER which_flags,
+                            INTEGER flags)
+ {
++    if(bpp > ROMlib_max_bpp)
++        return cDepthErr;
++
+     if(gdh != LM(MainDevice))
+     {
+         warning_unexpected("Setting the depth of a device not the screen; "

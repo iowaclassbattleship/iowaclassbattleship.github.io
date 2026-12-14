@@ -1,0 +1,16 @@
+diff --git a/src/toolevent.cpp b/src/toolevent.cpp
+index 2c8c9b6d..3e2bfb11 100644
+--- a/src/toolevent.cpp
++++ b/src/toolevent.cpp
+@@ -488,8 +488,10 @@ Boolean Executor::C_WaitNextEvent(INTEGER mask, EventRecord *evp,
+         InsTime((QElemPtr)&tm);
+         PrimeTime((QElemPtr)&tm, sleep * 1000 / 60);
+     }
+-    else
++    else if(sleep == 0)
+         wneTimeout = true;
++    else
++        wneTimeout = false; /* negative sleep: wait for an event */
+ 
+     do
+     {

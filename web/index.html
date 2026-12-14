@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flying Nightmares — Macintosh Edition (browser)</title>
+<meta name="description" content="Flying Nightmares (Domark, 1995) Macintosh edition, running in a browser on Executor, a clean-room 68k Mac toolbox emulator compiled to WebAssembly.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="layout">
+    <section id="stage">
+      <div id="screen-wrap">
+        <canvas id="screen" width="640" height="400" tabindex="0" aria-label="Flying Nightmares screen"></canvas>
+        <div id="movie" class="movie hidden">
+          <video id="movie-video" src="fn-intro.webm" preload="auto" playsinline></video>
+          <div class="movie-hint">Click or press any key to skip the intro</div>
+          <button id="movie-skip" class="movie-skip">Skip intro</button>
+        </div>
+        <div id="scanlines" aria-hidden="true"></div>
+        <div id="overlay" class="overlay">
+          <div class="overlay-card">
+            <div class="overlay-kicker">Macintosh 68k emulator</div>
+            <h2 id="overlay-title">Booting the Macintosh</h2>
+            <p id="overlay-text">Loading the Macintosh toolbox…</p>
+            <div class="progress"><div id="progress-bar"></div></div>
+            <div class="overlay-actions">
+              <button id="btn-boot" class="primary" hidden>Boot the Mac</button>
+            </div>
+            <p class="overlay-foot">The game is read from your own CD image. Nothing is uploaded.</p>
+          </div>
+        </div>
+      </div>
+      <div id="statusbar">
+        <span id="status">Loading…</span>
+        <span id="fps"></span>
+      </div>
+      <p id="hint">Mac menus are opened by <strong>clicking and holding</strong> the menu bar. Use <strong>Start Game</strong> on the right, then click the centre console on the bridge to open the tactical map.</p>
+
+      <section id="manual" class="panel manual-wide">
+        <h2>Commands &amp; inputs</h2>
+        <p class="small">The game also supports mouse and joystick. Every key is passed to the Mac as its original Mac virtual key code. Key taps are held for 120&nbsp;ms on the Mac side; the game polls the keyboard in its own loop.</p>
+
+        <div class="manual-grid">
+          <div class="mgroup">
+            <h3>Mouse &amp; browser</h3>
+            <dl class="keys full">
+              <dt><kbd>Mouse</kbd></dt><dd>Mac mouse. Left button = select, right button (Shift+click) = function / context menu</dd>
+              <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Arrow keys (also numeric keypad)</dd>
+              <dt><kbd>Space</kbd></dt><dd>Fire</dd>
+              <dt><kbd>Return</kbd></dt><dd>Select / confirm</dd>
+              <dt><kbd>Esc</kbd></dt><dd>Back / cancel</dd>
+              <dt><kbd>A</kbd> … <kbd>Z</kbd>, <kbd>0</kbd> … <kbd>9</kbd></dt><dd>The same Mac keys</dd>
+              <dt><kbd>Cmd</kbd></dt><dd>Mac Command (menu shortcuts)</dd>
+              <dt><kbd>F11</kbd></dt><dd>Browser fullscreen</dd>
+            </dl>
+            <p class="small"><b>Mac menus need click-and-hold:</b> press on the menu title, drag to the item, release. The <b>Start Game</b> button on the right automates <em>File → Start Game</em>.</p>
+            <p class="small"><b>Intro movie:</b> the 98-second opening movie (320×200, Cinepak) plays in the page right after the Mac boots. Click, press any key, or use <b>Skip intro</b> to jump straight to the bridge.</p>
+
+            <h3>Start a mission</h3>
+            <ol class="steps">
+              <li><b>File → Start Game</b> (or the <b>Start Game</b> button). You are on the bridge.</li>
+              <li>Click the <b>central monitor</b> on the bridge to open <b>TAWADS</b>.</li>
+              <li>In <b>BATTLE PLAN SELECTION</b>, click the <b>SABER</b> line (the word inside the box), then click <b>GO</b> (top right) and press <b>Return</b> to confirm the plan.</li>
+              <li>Click <b>EXIT</b> (bottom right of the TAWADS frame) and press <b>Return</b>; the game fast-forwards and returns to the bridge.</li>
+              <li>Click the <b>white telephone</b> on the bridge for the <b>Pilots' Briefing Room</b>; click the mission line (e.g. <em>H/0-129 Interdiction</em>), read the Mission Description and click <b>ACCEPT</b>.</li>
+              <li>On the <b>Weapon Loading Screen</b> click <b>OK</b>.</li>
+              <li>You are in the cockpit. Press <b>W</b> to release the wheel brakes and <b>1…0</b> to set thrust.</li>
+            </ol>
+            <p class="small">Clicking the gray TAWADS window background opens the battle-plan menu (<em>REVIEW/CHANGE</em>, <em>ADD NEW</em>, <em>REMOVE</em>). If the editor says &ldquo;Task Force ships must remain south of Timor&rdquo;, move the route south with <em>REVIEW/CHANGE BATTLE PLAN</em> and click GO again.</p>
+          </div>
+
+          <div class="mgroup">
+            <h3>Engine &amp; nozzles</h3>
+            <dl class="keys full">
+              <dt><kbd>1</kbd>…<kbd>0</kbd></dt><dd>Engine thrust 0–100% in 10% steps</dd>
+              <dt><kbd>=</kbd> / <kbd>-</kbd></dt><dd>Increase / reduce thrust</dd>
+              <dt><kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>0</kbd></dt><dd>Nozzle position 0–100° in 10° steps</dd>
+              <dt><kbd>Shift</kbd>+<kbd>-</kbd> / <kbd>+</kbd></dt><dd>Raise / lower nozzles</dd>
+              <dt><kbd>E</kbd></dt><dd>Engine on/off</dd>
+            </dl>
+
+            <h3>Flight controls</h3>
+            <dl class="keys full">
+              <dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>Roll left / right (also keypad 4 / 6)</dd>
+              <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Pitch down / up (also keypad 8 / 2)</dd>
+              <dt><kbd>&lt;</kbd> / <kbd>&gt;</kbd></dt><dd>Rudder left / right</dd>
+              <dt><kbd>PAD +</kbd> / <kbd>PAD -</kbd></dt><dd>Pitch trim up / down; <kbd>PAD *</kbd> removes it</dd>
+              <dt><kbd>A</kbd></dt><dd>Autopilot off/on</dd>
+              <dt><kbd>B</kbd> / <kbd>W</kbd></dt><dd>Airbrakes / wheel brakes</dd>
+              <dt><kbd>G</kbd></dt><dd>Landing gear up/down</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>E</kbd></dt><dd>Eject</dd>
+            </dl>
+
+            <h3>Weapons &amp; navigation</h3>
+            <dl class="keys full">
+              <dt><kbd>Space</kbd> / mouse</dt><dd>Fire selected weapon</dd>
+              <dt><kbd>Return</kbd> / <kbd>Shift</kbd>+click</dt><dd>Mark ground target</dd>
+              <dt><kbd>Delete</kbd></dt><dd>Next weapon</dd>
+              <dt><kbd>N</kbd></dt><dd>Weapons in salvo</dd>
+              <dt><kbd>'</kbd></dt><dd>Change bomb aiming mode</dd>
+              <dt><kbd>[</kbd> / <kbd>]</kbd></dt><dd>Cycle left / right MFD</dd>
+              <dt><kbd>/</kbd></dt><dd>EHSI range</dd>
+              <dt><kbd>;</kbd></dt><dd>Next waypoint</dd>
+              <dt><kbd>I</kbd></dt><dd>FLIR on/off</dd>
+              <dt><kbd>F</kbd> / <kbd>C</kbd></dt><dd>Drop flare / chaff</dd>
+              <dt><kbd>R</kbd></dt><dd>Radar altimeter on/off</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>R</kbd></dt><dd>Jettison all unused weapons</dd>
+            </dl>
+          </div>
+
+          <div class="mgroup">
+            <h3>Views</h3>
+            <dl class="keys full">
+              <dt><kbd>F1</kbd> … <kbd>F6</kbd></dt><dd>Cockpit look up/down, forward, left/right 60°, left/right 120°</dd>
+              <dt><kbd>F7</kbd> … <kbd>F10</kbd></dt><dd>Rotate outside view left/right/up/down</dd>
+              <dt><kbd>M</kbd> / <kbd>J</kbd></dt><dd>Missile view / enemy view</dd>
+              <dt><kbd>V</kbd> / <kbd>O</kbd></dt><dd>Outside view / camera view</dd>
+              <dt><kbd>PgUp</kbd> / <kbd>PgDn</kbd></dt><dd>Zoom in / out (NUM LOCK off) or keypad = / /</dd>
+            </dl>
+
+            <h3>Time &amp; system</h3>
+            <dl class="keys full">
+              <dt><kbd>X</kbd> / <kbd>P</kbd></dt><dd>Fast time / pause</dd>
+              <dt><kbd>Esc</kbd></dt><dd>Show the Mac menu bar</dd>
+              <dt><kbd>Option</kbd>+<kbd>X</kbd></dt><dd>Return to Command Center</dd>
+              <dt><kbd>Q</kbd> / <kbd>Ctrl</kbd>+<kbd>Q</kbd></dt><dd>Engine noise / all sounds on/off</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>M</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>G</kbd></dt><dd>Mouse / Thrustmaster / keyboard / dual Gravis</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>S</kbd></dt><dd>Advanced / simple flight model</dd>
+            </dl>
+            <p class="small">Full text: original manual, <em>Quick Start</em> and <em>Keyboard Commands</em> (book pages 8–11 and 180–182).</p>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <aside id="sidebar">
+      <section class="panel">
+        <h2>Quick start</h2>
+        <button id="btn-start" class="primary wide">Start Game</button>
+        <button id="btn-map" class="wide">Open tactical map</button>
+        <p class="small">Start Game sends the Mac menu sequence <em>File → Start Game</em>. You can also use the real menu bar: press and hold, drag to an item, release.</p>
+        <p class="small"><b>To fly:</b> on the tactical map click <b>SABER</b>, then <b>GO</b> and press <b>Return</b> to confirm the plan. Click <b>EXIT</b> (bottom right) and press <b>Return</b> to return to the bridge. Then click the <b>white telephone</b>, click the mission line, press <b>ACCEPT</b>, click <b>OK</b> on the weapon screen, and you are in the cockpit: <b>W</b> releases the brakes, <b>1…0</b> sets thrust. Clicking the gray TAWADS background opens the battle-plan menu.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Settings</h2>
+        <label class="row"><span>Volume</span><input id="volume" type="range" min="0" max="100" value="55"></label>
+        <label class="row check"><input id="mute" type="checkbox"> <span>Mute</span></label>
+        <label class="row check"><input id="smooth" type="checkbox"> <span>Smooth scaling</span></label>
+        <label class="row check"><input id="crt" type="checkbox" checked> <span>CRT scanlines</span></label>
+        <div class="button-row">
+          <button id="btn-fullscreen">Fullscreen</button>
+          <button id="btn-reset">Restart</button>
+        </div>
+      </section>
+
+      <section class="panel about">
+        <h2>About this port</h2>
+        <p>No JavaScript reimplementation. The original 68k Mac application runs on <a href="https://github.com/autc04/executor" target="_blank" rel="noopener">Executor</a>, a clean-room Mac Toolbox implementation, compiled to WebAssembly. No Apple ROM is used.</p>
+        <p class="small">Flying Nightmares © 1995 Domark Software. The game files are not open source; use your own copy.</p>
+      </section>
+    </aside>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
