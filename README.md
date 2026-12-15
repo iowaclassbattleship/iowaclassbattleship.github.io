@@ -73,9 +73,9 @@ resource fork and FinderInfo. The manifest is a flat list of
 so the whole game is loaded with one HTTP request and written into MEMFS
 before `callMain`.
 
-## The two Executor fixes
+## The three Executor fixes
 
-Both are in `patches/` and are applied on top of the
+They are in `patches/` and are applied on top of the
 [classic-mac](https://github.com/statico/classic-mac) Executor/WASM patch set.
 
 1. **`0001-executor-waitnextevent-negative-sleep.patch`**
@@ -94,6 +94,17 @@ Both are in `patches/` and are applied on top of the
    `HasDepth` reject depths above 8 and `SetDepth` return `cDepthErr`, so the
    game stays in the 8-bit mode it was designed for.
 
+3. **`0003-executor-stdbits-same-depth.patch`**
+   On the real Mac an 8-bit→8-bit `CopyBits` between pixmaps copies pixel
+   indices directly, whatever their colour tables are. Executor instead ran a
+   colour conversion whenever the source pixmap's `ctSeed` differed from the
+   *current GDevice's* one. The game draws the bridge from an 8-bit pixmap
+   before its palette has been activated (the device still has the grey fade
+   table), so Executor dithered the picture into garbage indices; the palette
+   fade that follows then revealed them as the red/white "scuffed" bridge.
+   The patch only converts when the pixel depths actually differ, so the
+   bridge appears in its proper colours right at boot.
+
 ## The intro movie
 
 Executor's QuickTime is a stub (every Movie Toolbox trap returns `noErr` and
@@ -105,7 +116,16 @@ rebuilds the classic resource-fork movie (data fork = `mdat`, resource fork
 
 After the Mac boots, as soon as the first frame (the bridge) is presented, the
 movie is shown over the canvas.  Click, press any key or use **Skip intro** to
-jump straight to the bridge.  The game itself is already running underneath.
+jump straight to the bridge.  The game itself is already running underneath:
+its sound output is muted while the movie plays (otherwise the bridge's
+looping ambient sample would talk over the movie soundtrack) and is unmuted
+when the movie ends or is skipped.
+
+The Mac edition's *soundtrack* is MIDI (a `SONG`/`Midi` resource with sampled
+instrument and drum-kit `snd ` resources); Executor has no TunePlayer/QuickTime
+Music, so the score itself does not play.  The sampled sound effects do play
+through Executor's SoundFake Sound Manager, which is what you hear on the
+bridge and in the cockpit.
 
 The front end also holds menu-bar clicks for ~320 ms. A Mac menu is a tracking
 loop: a press and release in the same browser frame never lets the menu open.
@@ -134,11 +154,12 @@ build. To rebuild it:
    its `scripts/build-executor-wasm.sh`. That pins Executor, applies the
    browser/front-end, sound, ASYNCIFY and Libretro-style fixes, and installs
    Emscripten/Boost.
-2. From the classic-mac checkout, apply the two patches in this repository
+2. From the classic-mac checkout, apply the three patches in this repository
    (replace `/path/to/` with this repository's path):
    ```bash
    git -C vendor/executor apply /path/to/patches/0001-executor-waitnextevent-negative-sleep.patch
    git -C vendor/executor apply /path/to/patches/0002-executor-max-bpp.patch
+   git -C vendor/executor apply /path/to/patches/0003-executor-stdbits-same-depth.patch
    source vendor/emsdk/emsdk_env.sh
    ninja -C vendor/build-executor-wasm executor-wasm
    ```

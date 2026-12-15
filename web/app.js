@@ -3,7 +3,7 @@
 // compiled to WebAssembly.  This file is only the front end: loading the
 // game bundle into Emscripten's MEMFS, video, audio and input.
 
-const BUILD = '72f9c844'; // md5 of executor.wasm, prefix; keeps caches honest
+const BUILD = 'db13fcb8'; // md5 of executor.wasm, prefix; keeps caches honest
 
 const GAME = {
   id: 'flying-nightmares',
@@ -49,9 +49,10 @@ let master = null;
 let audioAt = [0, 0];
 let muted = false;
 let volume = 0.55;
+let introMuted = false; // the game keeps running (and sounding) behind the intro movie
 
 function applyVolume() {
-  if (master) master.gain.value = muted ? 0 : volume * 0.9;
+  if (master) master.gain.value = (muted || introMuted) ? 0 : volume * 0.9;
   if (movieVideo) movieVideo.volume = muted ? 0 : Math.min(1, volume);
 }
 
@@ -117,6 +118,7 @@ let moviePlaying = false;
 function playIntro() {
   if (moviePlaying) return;
   moviePlaying = true;
+  introMuted = true; // keep the emulator's sound (game music) out of the movie's audio
   movie.classList.remove('hidden');
   applyVolume();
   try { movieVideo.currentTime = 0; } catch {}
@@ -127,8 +129,10 @@ function playIntro() {
 function endIntro() {
   if (!moviePlaying) return;
   moviePlaying = false;
+  introMuted = false;
   try { movieVideo.pause(); } catch {}
   movie.classList.add('hidden');
+  applyVolume();
   canvas.focus();
 }
 

@@ -1,0 +1,25 @@
+diff --git a/src/quickdraw/qStdBits.cpp b/src/quickdraw/qStdBits.cpp
+index 09640a93..bd1bdfba 100644
+--- a/src/quickdraw/qStdBits.cpp
++++ b/src/quickdraw/qStdBits.cpp
+@@ -559,13 +559,13 @@ ROMlib_real_copy_bits_helper(PixMap *src, PixMap *dst,
+ 
+     /* if the source and dest differ in depths, perform a depth
+      conversion on the src, so it matches that of the depth */
+-    if(src->pixelSize != dst->pixelSize
+-       || (src->pmTable != dst->pmTable && (src->pixelSize < 16
+-                                            && (CTAB_SEED(src->pmTable)
+-                                                    /* we assume the destination has the same color table as
+-		  the current graphics device */
+-                                                    != CTAB_SEED(PIXMAP_TABLE(GD_PMAP(the_gd)))
+-                                                && CTAB_SEED(src->pmTable) != 0))))
++    /* Only differing depths need a conversion.  A same-depth copy is a plain
++     * pixel copy on a real Mac even when the pixmaps' colour tables differ:
++     * e.g. Flying Nightmares draws its bridge from an 8-bit pixmap whose
++     * colour table has not been activated yet -- converting through the
++     * device's current (grey) colour table dithers the picture into garbage
++     * indices which the later palette fade then reveals as wrong colours. */
++    if(src->pixelSize != dst->pixelSize)
+     {
+         PixMap *new_src = (PixMap *)alloca(sizeof(PixMap));
+         /* convert_pixmap expects the src rect to be aligned to byte

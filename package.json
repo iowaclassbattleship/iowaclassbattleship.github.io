@@ -6,6 +6,7 @@
   "description": "Flying Nightmares (Macintosh, 1995) running in the browser on a WebAssembly 68k Mac",
   "scripts": {
     "serve": "node server.mjs",
+    "build": "node tools/build_site.mjs",
     "game": "python3 tools/prepare_mac_game.py",
     "dev": "node server.mjs 8080"
   },
